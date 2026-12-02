@@ -43,8 +43,7 @@ module Packwerk
         parse(io: io, file_path: file_path) { |parser, buffer| parser.parse(buffer) }
       end
 
-      # Like #call, but also returns the file's comments. Prism collects them while parsing either
-      # way, so this costs no extra pass over the source.
+      # Prism collects comments during the same parse, so this adds no extra pass over the source.
       #: (io: (IO | StringIO), ?file_path: String) -> [Parser::AST::Node?, Array[Parser::Source::Comment]]
       def call_with_comments(io:, file_path: "<unknown>")
         parse(io: io, file_path: file_path) { |parser, buffer| parser.parse_with_comments(buffer) }

@@ -4,8 +4,7 @@
 require "parser"
 
 module Packwerk
-  # Extracts constant references from inline RBS type annotations, which live in comments and are
-  # therefore invisible to the AST:
+  # Extracts constant references from inline RBS annotations, which the AST can't see:
   #
   #   #: (Sales::Order order) -> Timeline::Entry
   #   #: (
@@ -15,7 +14,7 @@ module Packwerk
   #   order = record #: as Sales::Order
   #   # @requires_ancestor: Sales::Order
   #
-  # Annotations that fail to parse are ignored; reporting malformed types is the type checker's job.
+  # Unparseable annotations are skipped; reporting them is the type checker's job.
   class RbsCommentInspector
     class << self
       #: -> void
@@ -54,7 +53,6 @@ module Packwerk
 
     private
 
-    # Groups each annotation comment with the `#|` continuation lines that immediately follow it.
     #: (Array[Parser::Source::Comment] comments) -> Array[Array[Parser::Source::Comment]]
     def annotations_from(comments)
       annotations = [] #: Array[Array[Parser::Source::Comment]]
@@ -73,8 +71,7 @@ module Packwerk
       annotations
     end
 
-    # Rebuilds the annotation as RBS source in which every type keeps the line and column it has in
-    # the Ruby file (relative to the annotation's first line), so RBS locations map straight back.
+    # Pads the source so RBS locations match the Ruby file's columns and relative lines.
     #: (Array[Parser::Source::Comment] annotation) -> String
     def rbs_source(annotation)
       source = annotation.map do |comment|
@@ -137,8 +134,7 @@ module Packwerk
       type.each_type { |child| collect_type_names(child, first_line, names) } if type.respond_to?(:each_type)
     end
 
-    # Source ranges of every class and module, outermost first, paired with the namespace path
-    # inside them in the format NodeHelpers.enclosing_namespace_path uses.
+    # Outermost first: namespace_path_at relies on this order to find the innermost match.
     #: (AST::Node node, ?Array[String] path, ?Array[[Integer, Integer, Array[String]]] ranges) -> Array[[Integer, Integer, Array[String]]]
     def namespace_ranges(node, path = [], ranges = [])
       if NodeHelpers.class?(node) || NodeHelpers.module?(node)
