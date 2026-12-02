@@ -12,11 +12,17 @@ module Packwerk
       end
     end
 
-    #: (node_processor_factory: NodeProcessorFactory, cache: Cache, ?parser_factory: Parsers::Factory?) -> void
-    def initialize(node_processor_factory:, cache:, parser_factory: nil)
+    #: (
+    #|   node_processor_factory: NodeProcessorFactory,
+    #|   cache: Cache,
+    #|   ?parser_factory: Parsers::Factory?,
+    #|   ?parse_rbs_comments: bool
+    #| ) -> void
+    def initialize(node_processor_factory:, cache:, parser_factory: nil, parse_rbs_comments: false)
       @node_processor_factory = node_processor_factory
       @cache = cache
       @parser_factory = parser_factory || Packwerk::Parsers::Factory.instance #: Parsers::Factory
+      @parse_rbs_comments = parse_rbs_comments
     end
 
     class ProcessedFile
@@ -41,10 +47,10 @@ module Packwerk
       end
 
       unresolved_references = @cache.with_cache(relative_file) do
-        node = parse_into_ast(relative_file, parser)
+        node, comments = parse_into_ast(relative_file, parser)
         return ProcessedFile.new unless node
 
-        references_from_ast(node, relative_file)
+        references_from_ast(node, comments, relative_file)
       end
 
       ProcessedFile.new(unresolved_references: unresolved_references)
@@ -65,21 +71,27 @@ module Packwerk
 
     private
 
-    #: (Parser::AST::Node node, String relative_file) -> Array[UnresolvedReference]
-    def references_from_ast(node, relative_file)
+    #: (Parser::AST::Node node, Array[Parser::Source::Comment] comments, String relative_file) -> Array[UnresolvedReference]
+    def references_from_ast(node, comments, relative_file)
       references = []
 
       node_processor = @node_processor_factory.for(relative_file: relative_file, node: node)
       node_visitor = NodeVisitor.new(node_processor: node_processor)
       node_visitor.visit(node, ancestors: [], result: references)
 
+      references.concat(node_processor.references_from_comments(comments)) unless comments.empty?
+
       references
     end
 
-    #: (String relative_file, Parsers::ParserInterface parser) -> untyped
+    #: (String relative_file, Parsers::ParserInterface parser) -> [untyped, Array[Parser::Source::Comment]]
     def parse_into_ast(relative_file, parser)
       File.open(relative_file, "r", nil, external_encoding: Encoding::UTF_8) do |file|
-        parser.call(io: file, file_path: relative_file)
+        if @parse_rbs_comments && parser.is_a?(Parsers::Ruby)
+          parser.call_with_comments(io: file, file_path: relative_file)
+        else
+          [parser.call(io: file, file_path: relative_file), []]
+        end
       end
     end
 

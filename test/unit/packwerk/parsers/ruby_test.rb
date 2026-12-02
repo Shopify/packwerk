@@ -16,6 +16,13 @@ module Packwerk
         assert_kind_of(::AST::Node, node)
       end
 
+      test "#call_with_comments returns the node and the file's comments" do
+        node, comments = Ruby.new.call_with_comments(io: StringIO.new("# hello\nfoo #: Bar\n"))
+
+        assert_kind_of(::AST::Node, node)
+        assert_equal(["# hello", "#: Bar"], comments.map(&:text))
+      end
+
       test "#call writes parse error to stdout" do
         error_message = "stub error"
         err = Parser::SyntaxError.new(stub(message: error_message))

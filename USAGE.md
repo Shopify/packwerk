@@ -82,6 +82,36 @@ Packwerk reads from the `packwerk.yml` configuration file in the root directory.
 | parallel             | true                                      | when true, fork code parsing out to subprocesses |
 | cache                | false                                     | when true, caches the results of parsing files |
 | cache_directory      | tmp/cache/packwerk                        | the directory that will hold the packwerk cache |
+| parse_rbs_comments   | false                                     | when true, checks constants referenced in inline RBS type annotations, see: [Checking inline RBS annotations](#checking-inline-rbs-annotations) |
+
+### Checking inline RBS annotations
+
+Constants referenced in Sorbet `sig` blocks are regular Ruby code, so Packwerk checks them. Constants referenced in [inline RBS annotations](https://sorbet.org/docs/rbs-support) are comments, so Packwerk can't see them by default, and a dependency that only appears in a type annotation goes unreported.
+
+Set `parse_rbs_comments: true` in `packwerk.yml` to check them too. This requires the [`rbs`](https://github.com/ruby/rbs) gem in your bundle. Packwerk reads:
+
+```ruby
+#: (Sales::Order order) -> Timeline::Entry
+def build(order); end
+
+#: (
+#|   Sales::Order order
+#| ) -> void
+def update(order); end
+
+#: Sales::Order
+attr_reader :order
+
+@order = nil #: Sales::Order?
+order = record #: as Sales::Order
+
+# @requires_ancestor: Sales::Order
+module Orderable; end
+```
+
+Constants are resolved in the namespace the annotation appears in, just like constants in code. Annotations that don't parse are skipped; your type checker reports those.
+
+Enabling this on an existing app may report new violations for dependencies that were previously hidden in type annotations. Run `bin/packwerk update-todo` to record them.
 
 ### Using a custom ERB parser
 

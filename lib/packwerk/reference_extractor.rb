@@ -48,7 +48,21 @@ module Packwerk
     )
       @constant_name_inspectors = constant_name_inspectors
       @root_path = root_path
+      @root_node = root_node
       @local_constant_definitions = ParsedConstantDefinitions.new(root_node: root_node) #: ParsedConstantDefinitions
+    end
+
+    #: (Array[Parser::Source::Comment] comments, relative_file: String) -> Array[UnresolvedReference]
+    def references_from_rbs_comments(comments, relative_file:)
+      references = RbsCommentInspector.new.references_from_comments(
+        comments,
+        root_node: @root_node,
+        relative_file: relative_file,
+      )
+
+      references.reject do |reference|
+        local_reference?(reference.constant_name, nil, reference.namespace_path || [])
+      end
     end
 
     #: (Parser::AST::Node node, ancestors: Array[Parser::AST::Node], relative_file: String) -> UnresolvedReference?

@@ -179,6 +179,41 @@ module Packwerk
       assert_empty references
     end
 
+    test "finds cross package references in RBS comments" do
+      references = process_rbs_comments(
+        "class Entry\n  #: (Order order) -> void\n  def initialize(order); end\nend",
+        "components/timeline/app/models/entry.rb",
+      )
+
+      assert_equal 1, references.count
+
+      reference = references.first
+      assert_equal "::Order", reference.constant.name
+      assert_equal "components/sales", reference.constant.package.name
+      assert_equal 2, reference.source_location.line
+      assert_equal 6, reference.source_location.column
+    end
+
+    test "resolves RBS comment references in the current namespace path" do
+      references = process_rbs_comments(
+        "module Sales\n  class TheThing\n    #: -> Order\n    def order; end\n  end\nend",
+        "components/timeline/app/models/entry.rb",
+      )
+
+      # does not refer to ::Order, which also exists
+      assert_equal ["::Sales::Order"], references.map { |reference| reference.constant.name }
+    end
+
+    test "recognizes locally defined constants in RBS comments" do
+      references = process_rbs_comments(
+        "module Something\n  class Order; end\n  #: -> Order\n  def order; end\nend",
+        "components/timeline/app/models/something.rb",
+      )
+
+      # Should not resolve to `::Order`, which is defined in `sales`
+      assert_empty references
+    end
+
     test "uses all constant name inspectors to determine constant name" do
       references = process(
         "class Entry; has_many :sales_entries; end",
@@ -285,6 +320,25 @@ module Packwerk
         unresolved_references,
         @context_provider
       )
+    end
+
+    def process_rbs_comments(code, file_path)
+      RbsCommentInspector.load_rbs!
+      root_node, comments = Parsers::Ruby.new.call_with_comments(io: StringIO.new(code))
+      file_path = to_app_path(file_path)
+
+      extractor = ReferenceExtractor.new(
+        constant_name_inspectors: DEFAULT_INSPECTORS,
+        root_node: root_node, #: as !nil
+        root_path: app_dir
+      )
+
+      unresolved_references = extractor.references_from_rbs_comments(
+        comments,
+        relative_file: Pathname.new(file_path).relative_path_from(app_dir).to_s
+      )
+
+      ReferenceExtractor.get_fully_qualified_references_from(unresolved_references, @context_provider)
     end
 
     def find_references_in_ast(root_node, ancestors:, extractor:, file_path:)

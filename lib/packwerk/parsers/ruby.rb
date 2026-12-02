@@ -40,10 +40,22 @@ module Packwerk
       # @override
       #: (io: (IO | StringIO), ?file_path: String) -> Parser::AST::Node?
       def call(io:, file_path: "<unknown>")
+        parse(io: io, file_path: file_path) { |parser, buffer| parser.parse(buffer) }
+      end
+
+      # Prism collects comments during the same parse, so this adds no extra pass over the source.
+      #: (io: (IO | StringIO), ?file_path: String) -> [Parser::AST::Node?, Array[Parser::Source::Comment]]
+      def call_with_comments(io:, file_path: "<unknown>")
+        parse(io: io, file_path: file_path) { |parser, buffer| parser.parse_with_comments(buffer) }
+      end
+
+      private
+
+      #: [T] (io: (IO | StringIO), file_path: String) { (RaiseExceptionsParser, Parser::Source::Buffer) -> T } -> T
+      def parse(io:, file_path:, &block)
         buffer = Parser::Source::Buffer.new(file_path)
         buffer.source = io.read
-        parser = @parser_class.new(@builder)
-        parser.parse(buffer)
+        yield(@parser_class.new(@builder), buffer)
       rescue EncodingError => e
         result = ParseResult.new(file: file_path, message: e.message)
         raise Parsers::ParseError, result

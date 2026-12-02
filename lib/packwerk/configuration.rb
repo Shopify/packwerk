@@ -74,6 +74,7 @@ module Packwerk
       @parallel = configs.key?("parallel") ? configs["parallel"] : true #: bool
       @cache_enabled = configs.key?("cache") ? configs["cache"] : false #: bool
       @cache_directory = Pathname.new(configs["cache_directory"] || "tmp/cache/packwerk") #: Pathname
+      @parse_rbs_comments = configs.key?("parse_rbs_comments") ? configs["parse_rbs_comments"] : false #: bool
       @config_path = config_path
 
       @offenses_formatter_identifier = configs["offenses_formatter"] || Formatters::DefaultOffensesFormatter::IDENTIFIER #: String
@@ -103,6 +104,11 @@ module Packwerk
     #: -> bool
     def cache_enabled?
       @cache_enabled
+    end
+
+    #: -> bool
+    def parse_rbs_comments?
+      @parse_rbs_comments
     end
   end
 end

@@ -22,5 +22,6 @@ gem("minitest-mock")
 
 gem("m")
 gem("rake")
+gem("rbs")
 gem("sorbet-static")
 gem("zeitwerk")
