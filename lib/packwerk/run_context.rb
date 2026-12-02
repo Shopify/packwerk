@@ -20,6 +20,7 @@ module Packwerk
           cache_enabled: configuration.cache_enabled?,
           cache_directory: configuration.cache_directory,
           config_path: configuration.config_path,
+          parse_rbs_comments: configuration.parse_rbs_comments?,
         )
       end
     end
@@ -35,7 +36,8 @@ module Packwerk
     #|   ?associations_exclude: Array[String],
     #|   ?exclude: Array[String],
     #|   ?checkers: Array[Checker],
-    #|   ?cache_enabled: bool
+    #|   ?cache_enabled: bool,
+    #|   ?parse_rbs_comments: bool
     #| ) -> void
     def initialize(
       root_path:,
@@ -48,7 +50,8 @@ module Packwerk
       associations_exclude: [],
       exclude: [],
       checkers: Checker.all,
-      cache_enabled: false
+      cache_enabled: false,
+      parse_rbs_comments: false
     )
       @root_path = root_path
       @load_paths = load_paths
@@ -61,6 +64,10 @@ module Packwerk
       @cache_directory = cache_directory
       @config_path = config_path
       @exclude = exclude
+      @parse_rbs_comments = parse_rbs_comments
+
+      # Load before forking so a missing gem fails once, up front, rather than once per file.
+      RbsCommentInspector.load_rbs! if parse_rbs_comments
 
       @file_processor = nil #: FileProcessor?
       @context_provider = nil #: ConstantDiscovery?
@@ -91,7 +98,11 @@ module Packwerk
 
     #: -> FileProcessor
     def file_processor
-      @file_processor ||= FileProcessor.new(node_processor_factory: node_processor_factory, cache: @cache)
+      @file_processor ||= FileProcessor.new(
+        node_processor_factory: node_processor_factory,
+        cache: @cache,
+        parse_rbs_comments: @parse_rbs_comments,
+      )
     end
 
     #: -> NodeProcessorFactory

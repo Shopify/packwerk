@@ -245,6 +245,7 @@ DEPENDENCIES
   packwerk!
   railties
   rake
+  rbs
   rubocop-performance
   rubocop-shopify
   rubocop-sorbet

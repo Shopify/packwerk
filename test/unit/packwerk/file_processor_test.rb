@@ -89,6 +89,36 @@ module Packwerk
       assert_equal processed_file.offenses, []
     end
 
+    test "#call ignores comments unless parse_rbs_comments is enabled" do
+      @node_processor_factory.expects(:for).returns(@node_processor)
+      @node_processor.stubs(:call).returns(nil)
+      @node_processor.expects(:references_from_comments).never
+
+      tempfile(name: "foo", content: "#: (Order) -> void\ndef foo(order); end") do |file_path|
+        @file_processor.call(file_path)
+      end
+    end
+
+    test "#call adds references from comments when parse_rbs_comments is enabled" do
+      reference = typed_mock
+      file_processor = FileProcessor.new(
+        node_processor_factory: @node_processor_factory,
+        cache: @cache,
+        parse_rbs_comments: true,
+      )
+      @node_processor_factory.expects(:for).returns(@node_processor)
+      @node_processor.stubs(:call).returns(nil)
+      @node_processor.expects(:references_from_comments).with do |comments|
+        comments.map(&:text) == ["#: (Order) -> void"]
+      end.returns([reference])
+
+      processed_file = tempfile(name: "foo", content: "#: (Order) -> void\ndef foo(order); end") do |file_path|
+        file_processor.call(file_path)
+      end
+
+      assert_equal [reference], processed_file.unresolved_references
+    end
+
     test "#call reports no references for an empty file" do
       processed_file = tempfile(name: "foo", content: "# no fun") do |file_path|
         @file_processor.call(file_path)

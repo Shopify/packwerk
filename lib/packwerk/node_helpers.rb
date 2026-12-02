@@ -117,6 +117,11 @@ module Packwerk
       end
 
       #: (AST::Node node) -> bool
+      def module?(node)
+        type_of(node) == MODULE
+      end
+
+      #: (AST::Node node) -> bool
       def method_call?(node)
         type_of(node) == METHOD_CALL
       end

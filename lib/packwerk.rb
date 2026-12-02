@@ -71,6 +71,7 @@ module Packwerk
   autoload :NodeVisitor
   autoload :ParsedConstantDefinitions
   autoload :ParseRun
+  autoload :RbsCommentInspector
   autoload :ReferenceExtractor
   autoload :RunContext
   autoload :UnresolvedReference

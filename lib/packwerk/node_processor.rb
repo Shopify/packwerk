@@ -16,6 +16,11 @@ module Packwerk
 
       @reference_extractor.reference_from_node(node, ancestors: ancestors, relative_file: @relative_file)
     end
+
+    #: (Array[Parser::Source::Comment] comments) -> Array[UnresolvedReference]
+    def references_from_comments(comments)
+      @reference_extractor.references_from_rbs_comments(comments, relative_file: @relative_file)
+    end
   end
 
   private_constant :NodeProcessor
