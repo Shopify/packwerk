@@ -16,20 +16,20 @@ module Packwerk
     #: (
     #|   inflector: singleton(ActiveSupport::Inflector),
     #|   ?custom_associations: Set[Symbol],
-    #|   ?excluded_files: Set[String]
+    #|   ?excluded_globs: Array[String]
     #| ) -> void
-    def initialize(inflector:, custom_associations: Set.new, excluded_files: Set.new)
+    def initialize(inflector:, custom_associations: Set.new, excluded_globs: [])
       @inflector = inflector
       @associations = RAILS_ASSOCIATIONS + custom_associations #: Set[Symbol]
-      @excluded_files = excluded_files #: Set[String]
+      @excluded_globs = excluded_globs #: Array[String]
     end
 
     # @override
     #: (AST::Node node, ancestors: Array[AST::Node], relative_file: String) -> String?
     def constant_name_from_node(node, ancestors:, relative_file:)
       return unless NodeHelpers.method_call?(node)
-      return if excluded?(relative_file)
       return unless association?(node)
+      return if excluded?(relative_file)
 
       arguments = NodeHelpers.method_arguments(node)
       return unless (association_name = association_name(arguments))
@@ -47,7 +47,9 @@ module Packwerk
 
     #: (String relative_file) -> bool
     def excluded?(relative_file)
-      @excluded_files.include?(relative_file)
+      @excluded_globs.any? do |glob|
+        File.fnmatch?(glob, relative_file, File::FNM_PATHNAME | File::FNM_EXTGLOB)
+      end
     end
 
     #: (AST::Node node) -> bool
