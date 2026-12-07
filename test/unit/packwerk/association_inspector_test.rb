@@ -62,7 +62,7 @@ module Packwerk
     test "gives up on excluded file node" do
       node = parse("has_one :order")
       inspector = AssociationInspector.new(
-        inflector: @inflector, excluded_files: Set["app/serializers/my_serializer.rb"]
+        inflector: @inflector, excluded_globs: ["app/serializers/my_serializer.rb"]
       )
 
       assert_nil inspector.constant_name_from_node(
@@ -70,6 +70,28 @@ module Packwerk
         ancestors: [],
         relative_file: "app/serializers/my_serializer.rb",
       )
+    end
+
+    test "gives up on file node matching an excluded glob" do
+      node = parse("has_one :order")
+      inspector = AssociationInspector.new(inflector: @inflector, excluded_globs: ["**/*.rb"])
+
+      assert_nil inspector.constant_name_from_node(node, ancestors: [], relative_file: "my_model.rb")
+      assert_nil inspector.constant_name_from_node(node, ancestors: [], relative_file: "app/models/my_model.rb")
+    end
+
+    test "gives up on file node matching an excluded glob with braces" do
+      node = parse("has_one :order")
+      inspector = AssociationInspector.new(inflector: @inflector, excluded_globs: ["app/{models,serializers}/*.rb"])
+
+      assert_nil inspector.constant_name_from_node(node, ancestors: [], relative_file: "app/serializers/my_serializer.rb")
+    end
+
+    test "finds target constant for file node not matching an excluded glob" do
+      node = parse("has_one :order")
+      inspector = AssociationInspector.new(inflector: @inflector, excluded_globs: ["app/serializers/**/*.rb"])
+
+      assert_equal "Order", inspector.constant_name_from_node(node, ancestors: [], relative_file: "app/models/my_model.rb")
     end
 
     private

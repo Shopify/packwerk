@@ -127,14 +127,9 @@ module Packwerk
         AssociationInspector.new(
           inflector: @inflector,
           custom_associations: @custom_associations,
-          excluded_files: relative_files_for_globs(@associations_exclude),
+          excluded_globs: @associations_exclude,
         ),
       ]
-    end
-
-    #: (Array[String] relative_globs) -> FilesForProcessing::relative_file_set
-    def relative_files_for_globs(relative_globs)
-      Set.new(relative_globs.flat_map { |glob| Dir[glob] })
     end
   end
 
