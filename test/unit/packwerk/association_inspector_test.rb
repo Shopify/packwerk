@@ -87,6 +87,14 @@ module Packwerk
       assert_nil inspector.constant_name_from_node(node, ancestors: [], relative_file: "app/serializers/my_serializer.rb")
     end
 
+    test "does not match excluded globs for method calls that are not associations" do
+      node = parse('puts "Hello World"')
+      inspector = AssociationInspector.new(inflector: @inflector, excluded_globs: ["**/*.rb"])
+      File.expects(:fnmatch?).never
+
+      assert_nil inspector.constant_name_from_node(node, ancestors: [], relative_file: "app/models/my_model.rb")
+    end
+
     test "finds target constant for file node not matching an excluded glob" do
       node = parse("has_one :order")
       inspector = AssociationInspector.new(inflector: @inflector, excluded_globs: ["app/serializers/**/*.rb"])

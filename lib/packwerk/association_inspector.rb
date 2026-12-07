@@ -28,8 +28,8 @@ module Packwerk
     #: (AST::Node node, ancestors: Array[AST::Node], relative_file: String) -> String?
     def constant_name_from_node(node, ancestors:, relative_file:)
       return unless NodeHelpers.method_call?(node)
-      return if excluded?(relative_file)
       return unless association?(node)
+      return if excluded?(relative_file)
 
       arguments = NodeHelpers.method_arguments(node)
       return unless (association_name = association_name(arguments))
