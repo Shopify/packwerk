@@ -498,6 +498,31 @@ module Packwerk
         refute result
         assert_match(/2 offenses detected/, out.string)
       end
+
+      test "#run returns success and stops early when there are no files to inspect" do
+        use_template(:minimal)
+        FilesForProcessing.any_instance.stubs(:files).returns(Set.new)
+        RunContext.any_instance.expects(:process_file).never
+
+        out = StringIO.new
+        configuration = Configuration.new
+        check_command = CheckCommand.new(
+          [],
+          configuration: configuration,
+          out: out,
+          err_out: StringIO.new,
+          progress_formatter: Formatters::ProgressFormatter.new(out),
+          offenses_formatter: configuration.offenses_formatter
+        )
+
+        result = check_command.run
+
+        assert result
+        assert_equal(
+          "No files found or given. Specify files or check the include and exclude glob in the config file.\n",
+          out.string
+        )
+      end
     end
   end
 end

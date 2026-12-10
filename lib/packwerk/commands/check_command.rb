@@ -17,7 +17,7 @@ module Packwerk
             Specify files or check the include and exclude glob in the config file.
           MSG
 
-          true
+          return true
         end
 
         all_offenses = [] #: Array[Offense]
