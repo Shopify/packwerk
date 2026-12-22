@@ -34,7 +34,8 @@ module Packwerk
       arguments = NodeHelpers.method_arguments(node)
       return unless (association_name = association_name(arguments))
 
-      if (class_name_node = custom_class_name(arguments))
+      if (class_name_node = association_option(arguments, :class_name) ||
+          association_option(arguments, :source_type))
         return unless NodeHelpers.string?(class_name_node)
 
         NodeHelpers.literal_value(class_name_node)
@@ -56,12 +57,12 @@ module Packwerk
       @associations.include?(method_name)
     end
 
-    #: (Array[AST::Node] arguments) -> AST::Node?
-    def custom_class_name(arguments)
+    #: (Array[AST::Node] arguments, Symbol key) -> AST::Node?
+    def association_option(arguments, key)
       association_options = arguments.detect { |n| NodeHelpers.hash?(n) }
       return unless association_options
 
-      NodeHelpers.value_from_hash(association_options, :class_name)
+      NodeHelpers.value_from_hash(association_options, key)
     end
 
     #: (Array[AST::Node] arguments) -> (Symbol | String)?

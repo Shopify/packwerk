@@ -38,6 +38,27 @@ module Packwerk
       assert_equal "Order", inspector.constant_name_from_node(node, ancestors: [], relative_file: "")
     end
 
+    test "uses source_type as target constant for polymorphic through association" do
+      node = parse("has_many :tagged_posts, through: :taggings, source: :taggable, source_type: 'Post'")
+      inspector = AssociationInspector.new(inflector: @inflector)
+
+      assert_equal "Post", inspector.constant_name_from_node(node, ancestors: [], relative_file: "")
+    end
+
+    test "prefers class_name over source_type" do
+      node = parse("has_many :tagged_posts, class_name: 'Article', source_type: 'Post'")
+      inspector = AssociationInspector.new(inflector: @inflector)
+
+      assert_equal "Article", inspector.constant_name_from_node(node, ancestors: [], relative_file: "")
+    end
+
+    test "gives up on dynamic source_type" do
+      node = parse("has_many :tagged_posts, through: :taggings, source_type: Post.name")
+      inspector = AssociationInspector.new(inflector: @inflector)
+
+      assert_nil inspector.constant_name_from_node(node, ancestors: [], relative_file: "")
+    end
+
     test "rejects method calls that are not associations" do
       node = parse('puts "Hello World"')
       inspector = AssociationInspector.new(inflector: @inflector)
